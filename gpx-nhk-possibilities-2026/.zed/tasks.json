@@ -1,0 +1,14 @@
+[
+  {
+    "label": "clingo: first solution (model)",
+    "command": "clingo",
+    "args": ["$ZED_FILE", "$ZED_DIRNAME/input.lp"],
+    "reveal": "always"
+  },
+  {
+    "label": "clingo: all solutions (models)",
+    "command": "clingo",
+    "args": ["-n", "0", "$ZED_FILE", "$ZED_DIRNAME/input.lp", "--project"],
+    "reveal": "always"
+  }
+]
