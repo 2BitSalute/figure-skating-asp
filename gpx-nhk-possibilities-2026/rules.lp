@@ -11,6 +11,10 @@
 % ).
 %
 
+% Helpful selector rules.
+competed_in_events(S, N) :- standing_entry(S, _, _, _, _, N, _, _, _, _).
+total_score_scaled(S, N) :- standing_entry(S, _, _, _, N, _, _, _, _, _).
+
 % define the rule that ranks any 2 skaters against each other
 
 % The only tie breakers that seem to matter is TotalScoreScaled (TSC) and BestRank (BR).
@@ -105,19 +109,51 @@ final_beats(S2,S1) :- threshold(S1, S2, T), T > 0, not exceeds_nhk_score(S1, T).
 % One skater is
 final_beats(S1, S2) :-
     need_tiebreaker(S1, S2),
-    standing_entry(S1, _, _, _, PSS1, ES1, _, _, _, _),
-    standing_entry(S2, _, _, _, TSS2, ES2, _, _, _, _),
-    ES1 == 1,
-    ES2 == 2,
+    competed_in_events(S1, 1),
+    competed_in_events(S2, 2),
+    total_score_scaled(S1, PSS1),
+    total_score_scaled(S2, TSS2),
     PSS1 > TSS2.
+
+% Both skaters competed at NHK (ES1 == 1, ES2 == 1)
+beats_rank_at_nhk(S1, S2, PSS1, PSS2) :-
+    need_tiebreaker(S1, S2),
+    competed_in_events(S1, 1),
+    competed_in_events(S2, 1),
+    total_score_scaled(S1, PSS1),
+    total_score_scaled(S2, PSS2),
+    nhk_rank(S1, R1),
+    nhk_rank(S2, R2),
+    R1 < R2.
+
+% Higher NHK finisher also had >= Event 1 score means a guaranteed win
+final_beats(S1, S2) :-
+    beats_rank_at_nhk(S1, S2, PSS1, PSS2),
+    PSS1 >= PSS2.
+
+nhk_rank_up_prior_score_down(S1, S2) :-
+    beats_rank_at_nhk(S1, S2, PSS1, PSS2),
+    PSS1 < PSS2.
+
+% Higher NHK finisher that has a lower Event 1 score; either can win, so choose one
+{ beats_score_at_nhk(S1, S2) } :- nhk_rank_up_prior_score_down(S1, S2).
+
+final_beats(S1, S2) :- beats_score_at_nhk(S1, S2).
+final_beats(S2, S1) :- not beats_score_at_nhk(S1, S2), nhk_rank_up_prior_score_down(S1, S2).
 
 % SANITY CHECKS
 :- final_beats(S1, S2), final_beats(S2, S1).
+:- final_beats(S1, S2), final_beats(S2, S3), final_beats(S3, S1).
 
 % Ensure we don't have any more ties
-ties_left(S1, S2) :- hypo_entry(S1, _, _), hypo_entry(S2, _, _), S1 != S2, not final_beats(S1, S2), not final_beats(S2, S1).
+ties_left(S1, S2) :-
+    hypo_entry(S1, _, _),
+    hypo_entry(S2, _, _),
+    S1 != S2,
+    not final_beats(S1, S2),
+    not final_beats(S2, S1).
 
-:- not ties_left(_, _).
+:- ties_left(_, _).
 
 % FINALLY
 % define the rule that counts # of skaters ahead of each skater + 1
@@ -130,6 +166,8 @@ nhk_podium_or_4th(S, R) :- nhk_rank(S, R), R <= 4.
 % And Adam is in the finals
 adam_in_finals(N) :- in_finals(adam_siao_him_fa, N).
 
+% Basically, if Ilia Malinin wins NHK, there are no chances of Adam missing the finals.
+% Comment out to see UNSATISFIABLE for the case where Ilia gets worse than 1st place.
 % :- nhk_rank(ilia_malinin, N), N > 1.
 
 % And Adam misses the finals. Comment out to find when he doesn't make the finals.

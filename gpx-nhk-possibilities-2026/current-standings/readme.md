@@ -1,5 +1,7 @@
 ISU Grand Prix tiebreaker rules:
 
+(In reality, there has to be an incredible coincidense to cause the 2nd tiebreaker, combined total score, to fail to resolve the tie).
+
 Column	Tiebreaker Rule	Example (Adam Siao Him Fa)
 1st	Highest individual placement across the two events	1 (1st place)
 2nd	Highest combined total score from both events	514.78
